@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Dashboard - Vignan Portal</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>User Dashboard</h1>
+            <div class="header-buttons">
+                <button id="logoutBtn" class="header-btn logout-btn">Logout</button>
+            </div>
+        </header>
+        
+        <main>
+            <div id="welcomeUser" class="welcome-message">
+                <h2 id="userWelcome">Welcome to Vignan Portal</h2>
+            </div>
+
+            <div class="dashboard-section">
+                <h3>Apply for Credentials</h3>
+                <div id="credentialSection">
+                    <button id="applyCredentialsBtn" class="action-btn">Apply for Credentials</button>
+                    
+                    <div id="credentialForm" class="form-container" style="display: none;">
+                        <h4>Credential Application</h4>
+                        <form id="credentialApplicationForm">
+                            <div class="form-group">
+                                <label for="credName">Name:</label>
+                                <input type="text" id="credName" name="name" required>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="registrationNumber">Registration Number:</label>
+                                <input type="text" id="registrationNumber" name="registrationNumber" required>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="branch">Branch:</label>
+                                <input type="text" id="branch" name="branch" required>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="year">Year:</label>
+                                <select id="year" name="year" required>
+                                    <option value="">Select Year</option>
+                                    <option value="1">1st Year</option>
+                                    <option value="2">2nd Year</option>
+                                    <option value="3">3rd Year</option>
+                                    <option value="4">4th Year</option>
+                                </select>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="credEmail">Email:</label>
+                                <input type="email" id="credEmail" name="email" required>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="collegeEmail">College Email:</label>
+                                <input type="email" id="collegeEmail" name="collegeEmail" required>
+                            </div>
+                            
+                            <button type="submit" class="submit-btn">Submit Application</button>
+                        </form>
+                    </div>
+                    
+                    <div id="credentialStatus" style="display: none;">
+                        <div class="status-card">
+                            <h4>Credential Application Status</h4>
+                            <p id="statusText"></p>
+                            <div id="generatedPassword" style="display: none;">
+                                <p><strong>Generated Password:</strong> <span id="passwordValue"></span></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dashboard-section">
+                <h3>IP Address Management</h3>
+                <div id="ipSection">
+                    <p>Register 3 IP addresses for secure access:</p>
+                    
+                    <form id="ipForm">
+                        <div class="form-group">
+                            <label for="ip1">IP Address 1:</label>
+                            <input type="text" id="ip1" name="ip1" placeholder="e.g., 192.168.1.100" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="ip2">IP Address 2:</label>
+                            <input type="text" id="ip2" name="ip2" placeholder="e.g., 10.0.0.50" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="ip3">IP Address 3:</label>
+                            <input type="text" id="ip3" name="ip3" placeholder="e.g., 172.16.0.25" required>
+                        </div>
+                        
+                        <button type="submit" class="submit-btn">Update IP Addresses</button>
+                    </form>
+                    
+                    <div id="currentIPs" class="ip-list">
+                        <h4>Current Registered IPs:</h4>
+                        <ul id="ipList"></ul>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async function() {
+            // Load user dashboard data
+            try {
+                const response = await fetch('/api/user/dashboard');
+                if (response.ok) {
+                    const data = await response.json();
+                    
+                    document.getElementById('userWelcome').textContent = 
+                        `Welcome to Vignan Portal, ${data.user.name}`;
+                    
+                    // Handle credential application status
+                    if (data.user.credentialsApplied) {
+                        document.getElementById('applyCredentialsBtn').style.display = 'none';
+                        document.getElementById('credentialStatus').style.display = 'block';
+                        
+                        if (data.credentialApplication) {
+                            const status = data.credentialApplication.status;
+                            document.getElementById('statusText').textContent = 
+                                `Status: ${status.charAt(0).toUpperCase() + status.slice(1)}`;
+                            
+                            if (status === 'accepted' && data.credentialApplication.generatedPassword) {
+                                document.getElementById('generatedPassword').style.display = 'block';
+                                document.getElementById('passwordValue').textContent = 
+                                    data.credentialApplication.generatedPassword;
+                            }
+                        }
+                    }
+                    
+                    // Load current IPs
+                    const ipList = document.getElementById('ipList');
+                    if (data.user.ipWhitelist && data.user.ipWhitelist.length > 0) {
+                        ipList.innerHTML = data.user.ipWhitelist
+                            .map(ip => `<li>${ip}</li>`)
+                            .join('');
+                        
+                        // Pre-fill IP form
+                        data.user.ipWhitelist.forEach((ip, index) => {
+                            const input = document.getElementById(`ip${index + 1}`);
+                            if (input) input.value = ip;
+                        });
+                    } else {
+                        ipList.innerHTML = '<li>No IP addresses registered</li>';
+                    }
+                    
+                } else if (response.status === 403) {
+                    showMessage('Access denied - Your IP address is not in the whitelist', 'error');
+                } else {
+                    window.location.href = '/user-entry';
+                }
+            } catch (error) {
+                console.error('Dashboard load error:', error);
+                window.location.href = '/user-entry';
+            }
+
+            // Apply for credentials button
+            document.getElementById('applyCredentialsBtn').addEventListener('click', function() {
+                document.getElementById('credentialForm').style.display = 'block';
+                this.style.display = 'none';
+            });
+
+            // Handle credential application form
+            document.getElementById('credentialApplicationForm').addEventListener('submit', async function(e) {
+                e.preventDefault();
+                
+                const formData = new FormData(e.target);
+                const data = Object.fromEntries(formData);
+                
+                try {
+                    const response = await fetch('/api/user/apply-credentials', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(data)
+                    });
+                    
+                    const result = await response.json();
+                    
+                    if (response.ok) {
+                        showMessage('Credential application submitted successfully!', 'success');
+                        document.getElementById('credentialForm').style.display = 'none';
+                        document.getElementById('credentialStatus').style.display = 'block';
+                        document.getElementById('statusText').textContent = 'Status: Pending';
+                    } else {
+                        showMessage(result.error, 'error');
+                    }
+                } catch (error) {
+                    showMessage('Application submission failed. Please try again.', 'error');
+                }
+            });
+
+            // Handle IP form
+            document.getElementById('ipForm').addEventListener('submit', async function(e) {
+                e.preventDefault();
+                
+                const formData = new FormData(e.target);
+                const data = Object.fromEntries(formData);
+                
+                try {
+                    const response = await fetch('/api/user/set-ips', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(data)
+                    });
+                    
+                    const result = await response.json();
+                    
+                    if (response.ok) {
+                        showMessage('IP addresses updated successfully!', 'success');
+                        
+                        // Update the IP list display
+                        const ipList = document.getElementById('ipList');
+                        ipList.innerHTML = [data.ip1, data.ip2, data.ip3]
+                            .map(ip => `<li>${ip}</li>`)
+                            .join('');
+                    } else {
+                        showMessage(result.error, 'error');
+                    }
+                } catch (error) {
+                    showMessage('IP update failed. Please try again.', 'error');
+                }
+            });
+
+            // Logout functionality
+            document.getElementById('logoutBtn').addEventListener('click', async function() {
+                try {
+                    await fetch('/api/logout', { method: 'POST' });
+                    window.location.href = '/';
+                } catch (error) {
+                    window.location.href = '/';
+                }
+            });
+        });
+    </script>
+</body>
+</html>

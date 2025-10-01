@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vignan Portal</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Vignan Portal</h1>
+            <p>Welcome to the Vignan Portal - Choose your entry point</p>
+        </header>
+        
+        <main>
+            <div class="entry-buttons">
+                <button id="userBtn" class="entry-btn user-btn">
+                    <span class="btn-icon">👤</span>
+                    <span class="btn-text">User</span>
+                </button>
+                
+                <button id="adminBtn" class="entry-btn admin-btn">
+                    <span class="btn-icon">⚙️</span>
+                    <span class="btn-text">Admin</span>
+                </button>
+            </div>
+        </main>
+        
+        <footer>
+            <p>&copy; 2024 Vignan Portal. All rights reserved.</p>
+        </footer>
+    </div>
+
+    <script>
+        document.getElementById('userBtn').addEventListener('click', () => {
+            window.location.href = '/user-entry';
+        });
+
+        document.getElementById('adminBtn').addEventListener('click', () => {
+            window.location.href = '/admin-entry';
+        });
+    </script>
+</body>
+</html>
